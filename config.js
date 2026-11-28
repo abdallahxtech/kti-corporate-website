@@ -4,6 +4,10 @@ window.KTI_CONFIG = {
   email: 'info@kti.ae',
   phone: '+971-2-557-5560',
   portalBase: 'https://starlink.kti.ae',
+  // Careers page served by Odoo (jobs appear here as soon as HR publishes them)
+  careersUrl: 'https://starlink.kti.ae/careers',
+  // Cloudflare Pages Function that forwards enquiries into Odoo CRM
+  enquiryEndpoint: '/api/enquiry',
   // The public badges below must stay hidden until approved by KTI, with proof
   // of current certificate/program validity and permission to display each logo.
   // Until then, sources are in pending-credentials/ and not deployed.

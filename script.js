@@ -34,11 +34,10 @@
     const select=$('#serviceSelect');
     if(select) select.value=a.dataset.service;
   }));
+  $$('[data-careers]').forEach(a => { if (cfg.careersUrl) a.href = cfg.careersUrl; });
   const form = $('#enquiryForm');
-  if(form) form.addEventListener('submit', e => {
-    e.preventDefault();
-    if(!form.reportValidity()) return;
-    const data=Object.fromEntries(new FormData(form).entries());
+  const formStarted = Date.now();
+  const mailtoFallback = data => {
     const safeValue = s => String(s||'').trim();
     const subject='KTI Website Enquiry - '+safeValue(data.service)+' - '+safeValue(data.company);
     const message=[
@@ -49,10 +48,36 @@
       'Project Details:',safeValue(data.message),'',
       'Kind regards,',safeValue(data.name)
     ].join('\n');
-    const url='mailto:'+encodeURIComponent(cfg.email||'info@kti.ae')+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(message);
+    return 'mailto:'+encodeURIComponent(cfg.email||'info@kti.ae')+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(message);
+  };
+  if(form) form.addEventListener('submit', async e => {
+    e.preventDefault();
+    if(!form.reportValidity()) return;
+    const data=Object.fromEntries(new FormData(form).entries());
     const status=$('#formStatus');
-    status.textContent='Opening your email application. Please review the message and press Send. If nothing opens, email info@kti.ae directly.';
-    window.location.href=url;
+    const button=form.querySelector('.form-submit');
+    const setStatus=(text,cls)=>{status.textContent=text;status.className='form-status'+(cls?' '+cls:'');};
+    button.disabled=true;
+    setStatus('Sending your enquiry...');
+    try{
+      const res=await fetch(cfg.enquiryEndpoint||'/api/enquiry',{
+        method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify(Object.assign({},data,{elapsed:Date.now()-formStarted,page:location.href}))
+      });
+      const out=await res.json().catch(()=>({}));
+      if(res.ok && out.ok){
+        form.reset();
+        setStatus('Thank you. Your enquiry has been sent to our '+(out.team||'KTI')+' team (reference '+(out.reference||'received')+'). A confirmation email is on its way.','is-ok');
+      }else{
+        throw new Error(out.error||'Request failed');
+      }
+    }catch(err){
+      // Network or server problem: fall back to the visitor's email application.
+      setStatus('We could not send the form right now. Opening your email application instead: please press Send. You can also email '+(cfg.email||'info@kti.ae')+'.','is-error');
+      window.location.href=mailtoFallback(data);
+    }finally{
+      button.disabled=false;
+    }
   });
   const credentialSection=$('#credentials');
   const credentialGrid=$('#credentialGrid');
