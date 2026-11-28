@@ -94,9 +94,18 @@ The customer receives an acknowledgement email with a reference (ENQ-00001…). 
 
 The **Careers** menu item, careers section and footer link open `https://starlink.kti.ae/careers` (set in `config.js` → `careersUrl`). Jobs appear there as soon as HR publishes them in Odoo Recruitment, and applications go straight into Odoo.
 
-## Alternative: EasyPanel (GitHub → Dockerfile)
+## Current setup: EasyPanel hosting + Cloudflare Worker for enquiries
 
-Note: the Docker/Nginx image serves the static site only; the `/api/enquiry` function runs on Cloudflare Pages. On EasyPanel the form falls back to the visitor's email app.
+kti.ae is served by EasyPanel (Docker/Nginx) with Cloudflare in front. The enquiry endpoint runs as a Cloudflare Worker on one route, so nothing else changes:
+
+1. Cloudflare → **Workers & Pages → Create → Worker**, name `kti-enquiry`, **Edit code**, paste `cloudflare/worker-enquiry.js`, **Deploy**.
+2. Cloudflare → kti.ae → **Workers Routes → Add route**: route `kti.ae/api/enquiry*`, worker `kti-enquiry`. (Add `www.kti.ae/api/enquiry*` too if www is used.)
+3. DNS: the `kti.ae` (and `www`) records must be **Proxied** (orange cloud).
+4. EasyPanel: switch the service Source to GitHub `abdallahxtech/kti-corporate-website`, branch `main`, build = Dockerfile, then Deploy.
+
+`cloudflare/worker-enquiry.js` is generated from `functions/api/enquiry.js` by `sh build-worker.sh`; edit the function, then regenerate.
+
+## Alternative: EasyPanel (GitHub → Dockerfile)
 
 
 1. Open EasyPanel on the server hosting your public websites.
